@@ -52,8 +52,18 @@ export default async function PlanPage() {
       <main className="mx-auto w-full max-w-6xl flex-grow space-y-20 px-6 py-14">
         <ItineraryPlanner packages={packages} />
 
-        <section className="mx-auto max-w-3xl space-y-6">
-          <h2 className="text-2xl font-bold tracking-tight text-neutral-900">{t("pastTitle")}</h2>
+        <details className="group/past mx-auto max-w-3xl">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-full border border-neutral-200 bg-white px-6 py-4 shadow-sm transition-colors hover:border-cyan-400 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-3">
+              <span className="text-lg font-bold tracking-tight text-neutral-900">{t("pastTitle")}</span>
+              <span className="rounded-full bg-cyan-50 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-cyan-800">
+                {itineraries.length}
+              </span>
+            </span>
+            <ChevronDown className="h-5 w-5 text-neutral-400 transition-transform group-open/past:rotate-180" />
+          </summary>
+
+          <section className="mt-6 space-y-6">
 
           {itineraries.length === 0 ? (
             <p className="text-neutral-500">{t("pastEmpty")}</p>
@@ -89,7 +99,8 @@ export default async function PlanPage() {
               })}
             </div>
           )}
-        </section>
+          </section>
+        </details>
       </main>
 
       <Footer />

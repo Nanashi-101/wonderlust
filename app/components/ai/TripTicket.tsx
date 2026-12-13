@@ -60,7 +60,7 @@ export default function TripTicket({ answers, hasPackage, variant }: TripTicketP
     <div className="relative rounded-[28px] bg-white shadow-[0_30px_60px_-30px_rgba(8,51,68,0.55)] ring-1 ring-neutral-900/5">
       {/* Visual */}
       <div className="relative">
-        <div className={`relative overflow-hidden rounded-t-[28px] ${full ? "aspect-[16/9]" : "aspect-[16/11]"}`}>
+        <div className={`relative overflow-hidden rounded-t-[28px] ${full ? "aspect-[16/9]" : "aspect-[4/3]"}`}>
           <AnimatePresence initial={false}>
             <motion.div
               key={image ?? `art-${artKey}`}
@@ -75,7 +75,7 @@ export default function TripTicket({ answers, hasPackage, variant }: TripTicketP
                   src={staticImage(image)}
                   alt={placeName}
                   fill
-                  sizes={full ? "(min-width: 640px) 576px, 100vw" : "360px"}
+                  sizes={full ? "(min-width: 640px) 576px, 100vw" : "460px"}
                   className="object-cover"
                 />
               ) : (
@@ -103,7 +103,7 @@ export default function TripTicket({ answers, hasPackage, variant }: TripTicketP
             <p className="text-xs text-white/70">{t("ticketDestination")}</p>
             <p
               style={{ fontFamily: "var(--font-logo)" }}
-              className={`leading-tight ${full ? "text-4xl sm:text-5xl" : "text-3xl"} ${placeName ? "" : "text-white/60"}`}
+              className={`leading-tight ${full ? "text-4xl sm:text-5xl" : "text-4xl"} ${placeName ? "" : "text-white/60"}`}
             >
               {placeName || t("ticketPickPlace")}
             </p>
@@ -131,7 +131,7 @@ export default function TripTicket({ answers, hasPackage, variant }: TripTicketP
       </div>
 
       {/* Fields */}
-      <div className={`grid grid-cols-2 gap-x-5 gap-y-4 px-6 pb-6 ${full ? "pr-32 sm:pr-6" : ""}`}>
+      <div className={`grid grid-cols-2 gap-x-5 gap-y-4 px-7 pb-7 ${full ? "pr-32 sm:pr-7" : "text-lg"}`}>
         <Field label={t("ticketDays")} value={answers.days ? labels.days(answers.days) : undefined} />
         <Field
           label={t("ticketTravellers")}
