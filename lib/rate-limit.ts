@@ -70,10 +70,10 @@ export async function checkRateLimit(
       reset: result.reset,
     };
   } catch (err) {
-    console.error("[rate-limit] Upstash Redis unreachable, failing open:", err);
-    // Fail open in development so the app remains usable; in production
-    // the guardAiRequest() caller already refuses when Redis is down to
-    // prevent unmetered AI spend.
+    // Production stays fail-closed: guardAiRequest() only checks that Upstash is
+    // configured, not reachable, so failing open here would mean unmetered AI spend.
+    if (process.env.NODE_ENV === "production") throw err;
+    console.warn(`[rate-limit] Upstash unreachable, allowing "${key}" in dev:`, (err as Error).message);
     return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
   }
 }
