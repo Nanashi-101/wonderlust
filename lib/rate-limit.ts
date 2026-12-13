@@ -12,6 +12,11 @@ function getRedis(): Redis | null {
   return redisClient;
 }
 
+/** Whether Upstash credentials are present, i.e. limits actually enforce. */
+export function isRateLimitConfigured(): boolean {
+  return getRedis() !== null;
+}
+
 const limiters = new Map<string, Ratelimit>();
 
 function getLimiter(key: string, limit: number, windowSec: number): Ratelimit | null {
@@ -56,28 +61,28 @@ export async function checkRateLimit(
     return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
   }
 
-  let result;
   try {
-    result = await limiter.limit(identifier);
+    const result = await limiter.limit(identifier);
+    return {
+      success: result.success,
+      limit: result.limit,
+      remaining: result.remaining,
+      reset: result.reset,
+    };
   } catch (err) {
-    // Production stays fail-closed: an unreachable limiter must not mean unmetered AI spend.
+    // Production stays fail-closed: guardAiRequest() only checks that Upstash is
+    // configured, not reachable, so failing open here would mean unmetered AI spend.
     if (process.env.NODE_ENV === "production") throw err;
     console.warn(`[rate-limit] Upstash unreachable, allowing "${key}" in dev:`, (err as Error).message);
     return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
   }
-  return {
-    success: result.success,
-    limit: result.limit,
-    remaining: result.remaining,
-    reset: result.reset,
-  };
 }
 
 /** Builds a `Retry-After`-bearing 429 for a failed checkRateLimit() result. */
-export function rateLimitResponse(result: RateLimitResult): Response {
+export function rateLimitResponse(result: RateLimitResult, error = "RATE_LIMITED"): Response {
   const retryAfterSec = Math.max(1, Math.ceil((result.reset - Date.now()) / 1000));
   return Response.json(
-    { error: "RATE_LIMITED" },
+    { error },
     { status: 429, headers: { "Retry-After": String(retryAfterSec) } }
   );
 }

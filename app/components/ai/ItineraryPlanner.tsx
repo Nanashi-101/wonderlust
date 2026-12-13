@@ -271,7 +271,7 @@ export default function ItineraryPlanner({ packages }: { packages: PlannerPackag
   const [draftInterests, setDraftInterests] = useState<Interest[]>([]);
   const [draftNotes, setDraftNotes] = useState("");
 
-  const currentRef = useRef<HTMLDivElement>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const reviewTimer = useRef<number | null>(null);
 
@@ -296,10 +296,12 @@ export default function ItineraryPlanner({ packages }: { packages: PlannerPackag
 
   useEffect(() => {
     if (!justAnswered) return;
-    const id = window.setTimeout(() => {
-      if (currentRef.current) smoothScrollTo(currentRef.current);
-    }, reduce ? 0 : 700);
-    return () => window.clearTimeout(id);
+    // Scroll only the chat panel (never the page). Re-run after the typing delay
+    // so the revealed controls end up in view too.
+    const toBottom = () =>
+      chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+    const ids = [window.setTimeout(toBottom, reduce ? 0 : 300), window.setTimeout(toBottom, reduce ? 0 : 1400)];
+    return () => ids.forEach((id) => window.clearTimeout(id));
   }, [step, justAnswered, reduce]);
 
   useEffect(() => {
@@ -825,9 +827,9 @@ export default function ItineraryPlanner({ packages }: { packages: PlannerPackag
   const questionDelay = justAnswered ? 1.1 : 0.15;
 
   return (
-    <div ref={topRef} className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
-      <div className="min-h-[30rem] space-y-8">
-        <div className="flex gap-1.5" aria-hidden>
+    <div ref={topRef} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-10">
+      <div className="flex h-[min(44rem,calc(100vh-7rem))] min-h-[28rem] flex-col overflow-hidden rounded-[28px] border border-neutral-200 bg-white shadow-sm">
+        <div className="flex shrink-0 gap-1.5 border-b border-neutral-100 px-6 py-4" aria-hidden>
           {STEPS.map((id, i) => (
             <span
               key={id}
@@ -836,6 +838,7 @@ export default function ItineraryPlanner({ packages }: { packages: PlannerPackag
           ))}
         </div>
 
+        <div ref={chatRef} data-lenis-prevent className="flex-1 space-y-8 overflow-y-auto scroll-smooth px-6 py-6">
         {STEPS.slice(0, step).map((id, i) => {
           const fresh = justAnswered && i === step - 1;
           return (
@@ -866,7 +869,7 @@ export default function ItineraryPlanner({ packages }: { packages: PlannerPackag
         })}
 
         {step < STEPS.length && (
-          <div key={STEPS[step]} ref={currentRef} className="space-y-4">
+          <div key={STEPS[step]} className="space-y-4">
             <GuideBubble emphasis typing={animateIn} delay={animateIn ? questionDelay : 0}>
               {questionText(STEPS[step])}
             </GuideBubble>
@@ -880,9 +883,10 @@ export default function ItineraryPlanner({ packages }: { packages: PlannerPackag
             </motion.div>
           </div>
         )}
+        </div>
       </div>
 
-      <aside className="sticky top-28 hidden lg:block">
+      <aside className="sticky top-24 hidden lg:block">
         <TripTicket variant="side" answers={answers} hasPackage={hasPackage} />
       </aside>
     </div>
