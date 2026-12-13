@@ -56,7 +56,15 @@ export async function checkRateLimit(
     return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
   }
 
-  const result = await limiter.limit(identifier);
+  let result;
+  try {
+    result = await limiter.limit(identifier);
+  } catch (err) {
+    // Production stays fail-closed: an unreachable limiter must not mean unmetered AI spend.
+    if (process.env.NODE_ENV === "production") throw err;
+    console.warn(`[rate-limit] Upstash unreachable, allowing "${key}" in dev:`, (err as Error).message);
+    return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
+  }
   return {
     success: result.success,
     limit: result.limit,
