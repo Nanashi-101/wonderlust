@@ -61,13 +61,21 @@ export async function checkRateLimit(
     return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
   }
 
-  const result = await limiter.limit(identifier);
-  return {
-    success: result.success,
-    limit: result.limit,
-    remaining: result.remaining,
-    reset: result.reset,
-  };
+  try {
+    const result = await limiter.limit(identifier);
+    return {
+      success: result.success,
+      limit: result.limit,
+      remaining: result.remaining,
+      reset: result.reset,
+    };
+  } catch (err) {
+    console.error("[rate-limit] Upstash Redis unreachable, failing open:", err);
+    // Fail open in development so the app remains usable; in production
+    // the guardAiRequest() caller already refuses when Redis is down to
+    // prevent unmetered AI spend.
+    return { success: true, limit, remaining: limit, reset: Date.now() + windowSec * 1000 };
+  }
 }
 
 /** Builds a `Retry-After`-bearing 429 for a failed checkRateLimit() result. */
